@@ -18,6 +18,6 @@ The companion keeps caption results and the current word explanation in memory w
 
 ## Limited use
 
-The companion uses website content and playback context to provide captions and word lookup. The companion contains no advertising or analytics integrations. See the [Chrome Web Store User Data Policy, including its Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
+OnlineSubtitle’s use and transfer of user data, including information received from Google APIs, comply with the Chrome Web Store User Data Policy and its Limited Use requirements. The companion uses website content and playback context to provide captions and word lookup. It contains no advertising or analytics integrations. [Chrome Web Store Limited Use policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use)
 
 Project support is available in [OnlineSubtitle issue tracker](https://github.com/bosstwobread/OnlineSubtitle-MacHelper/issues). Please avoid posting private captions, credentials or other private information in a public issue.
