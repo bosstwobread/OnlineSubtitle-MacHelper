@@ -4,6 +4,8 @@ A MacHelper source extension and browser companions that display bilingual capti
 
 ## Set up in MacHelper
 
+The [Chrome companion privacy policy](PRIVACY.md) explains how captions and word lookups reach your chosen AI provider.
+
 OnlineSubtitle 0.7.3 requires macOS 14 or later and [MacHelper](https://github.com/bosstwobread/LocalAIBaseTools) 6.9.0 or later. The installed MacHelper app includes the JavaScript worker needed to run the extension. Removing a connected browser companion from MacHelper requires MacHelper 6.9.3 or later.
 
 1. Open **MacHelper → Extensions → Install Source…** and choose [MacHelperExtension](MacHelperExtension/). Review the listed browser companion identities and shared AI access before enabling the tool.
