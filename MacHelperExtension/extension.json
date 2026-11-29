@@ -16,25 +16,25 @@
       {
         "browser": "chrome",
         "identifier": "ndmbmmhddeibbojclldpaabmkcielfmj",
-        "packageURL": "https://raw.githubusercontent.com/bosstwobread/OnlineSubtitle-MacHelper/83e4894209f4acf34b49220ecdb0da843e6e61f9/BrowserCompanions/releases/0.7.3/chromium-companion.json",
-        "packageSHA256": "531e4684d7497429e1e7ed4b178db801b862865699c4f618d11233ade9ef58b7"
+        "packageURL": "https://raw.githubusercontent.com/bosstwobread/OnlineSubtitle-MacHelper/341f49148c1f9068f396a9a578b5306a94393d07/BrowserCompanions/releases/0.7.3/chromium-companion.json",
+        "packageSHA256": "ecb0b3ac78555683cd0b47079038a42093e1ce02c4fea2f773dd07ae5cbe1f1f"
       },
       {
         "browser": "edge",
         "identifier": "ndmbmmhddeibbojclldpaabmkcielfmj",
-        "packageURL": "https://raw.githubusercontent.com/bosstwobread/OnlineSubtitle-MacHelper/83e4894209f4acf34b49220ecdb0da843e6e61f9/BrowserCompanions/releases/0.7.3/chromium-companion.json",
-        "packageSHA256": "531e4684d7497429e1e7ed4b178db801b862865699c4f618d11233ade9ef58b7"
+        "packageURL": "https://raw.githubusercontent.com/bosstwobread/OnlineSubtitle-MacHelper/341f49148c1f9068f396a9a578b5306a94393d07/BrowserCompanions/releases/0.7.3/chromium-companion.json",
+        "packageSHA256": "ecb0b3ac78555683cd0b47079038a42093e1ce02c4fea2f773dd07ae5cbe1f1f"
       },
       {
         "browser": "firefox",
         "identifier": "online-subtitle@nelson007.com",
-        "packageURL": "https://raw.githubusercontent.com/bosstwobread/OnlineSubtitle-MacHelper/83e4894209f4acf34b49220ecdb0da843e6e61f9/BrowserCompanions/releases/0.7.3/firefox-companion.json",
-        "packageSHA256": "0fbeb02e8d3c4a41debcba5c4aaccafa16dbbc9919ceacb39842fa97e7133a4b"
+        "packageURL": "https://raw.githubusercontent.com/bosstwobread/OnlineSubtitle-MacHelper/341f49148c1f9068f396a9a578b5306a94393d07/BrowserCompanions/releases/0.7.3/firefox-companion.json",
+        "packageSHA256": "09c68ed3714a13fd6e99024574ba217dc65f1907b17a068db959116d427a785a"
       },
       {
         "browser": "safari",
         "identifier": "com.nelson007.online-subtitle.safari",
-        "sourceURL": "https://github.com/bosstwobread/OnlineSubtitle-MacHelper/blob/83e4894209f4acf34b49220ecdb0da843e6e61f9/BrowserCompanions/README.md"
+        "sourceURL": "https://github.com/bosstwobread/OnlineSubtitle-MacHelper/blob/341f49148c1f9068f396a9a578b5306a94393d07/BrowserCompanions/README.md"
       }
     ]
   },
