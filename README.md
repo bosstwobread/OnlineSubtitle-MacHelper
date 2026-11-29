@@ -4,7 +4,7 @@ A MacHelper source extension and browser companions that display bilingual capti
 
 ## Set up in MacHelper
 
-OnlineSubtitle 0.7.2 requires macOS 14 or later and [MacHelper](https://github.com/bosstwobread/LocalAIBaseTools) 6.9.0 or later. The installed MacHelper app includes the JavaScript worker needed to run the extension.
+OnlineSubtitle 0.7.3 requires macOS 14 or later and [MacHelper](https://github.com/bosstwobread/LocalAIBaseTools) 6.9.0 or later. The installed MacHelper app includes the JavaScript worker needed to run the extension. Removing a connected browser companion from MacHelper requires MacHelper 6.9.3 or later.
 
 1. Open **MacHelper → Extensions → Install Source…** and choose [MacHelperExtension](MacHelperExtension/). Review the listed browser companion identities and shared AI access before enabling the tool.
 2. Choose your provider and model under **AI Connection**. Captions go to that provider, including its online service if you select ChatGPT.
@@ -24,6 +24,8 @@ The browser asks for installation and site access approval. MacHelper must be ru
 If YouTube’s caption track is late or a read fails, OnlineSubtitle makes up to three delayed reads in the visible tab. YouTube captions remain available during recovery. Use **Retry** in the subtitle error message to try again on the same page, including after an AI translation fails.
 
 Use **Check for Updates** for a marketplace installation. MacHelper reviews a changed browser declaration and preserves your settings. Use **Set Up…** again when loading a new developer package. In Chrome or Edge, use **Load unpacked** and select the newly prepared folder. If the browser reports that the old unpacked edition has the same ID, remove its old card first. Refresh the watch tab after the new edition is enabled.
+
+To remove OnlineSubtitle, keep each browser profile where you installed the companion open, select the tool in **MacHelper → Extensions**, and confirm **Remove**. Version 0.7.3 of the managed Chrome, Edge, and Firefox companion can uninstall itself when connected, even with no video tab open. If you still use the 0.7.2 unpacked companion, load the updated developer package first or follow MacHelper’s manual steps. Safari uses **Safari → Settings → Extensions → OnlineSubtitle → Uninstall**.
 
 ## Netflix in Chrome and Edge
 

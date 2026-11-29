@@ -39,6 +39,9 @@ def build(browser, base_manifest, version):
         ]
     files = feature_files(manifest)
     files["managed-transport.js"] = (MANAGED_SOURCE / "managed-transport.js").read_bytes()
+    if browser != "safari":
+        manifest["permissions"] = [*manifest["permissions"], "alarms"]
+        files["managed-removal.js"] = (MANAGED_SOURCE / "managed-removal.js").read_bytes()
     if chromium:
         manifest["background"] = {"service_worker": "managed-background.js"}
         files["managed-background.js"] = (MANAGED_SOURCE / "managed-background.js").read_bytes()
@@ -48,6 +51,7 @@ def build(browser, base_manifest, version):
         manifest["host_permissions"] = [YOUTUBE]
         manifest["background"] = {"scripts": ["managed-transport.js", "background.js"]}
         if browser == "firefox":
+            manifest["background"]["scripts"].insert(0, "managed-removal.js")
             manifest["browser_specific_settings"] = {
                 "gecko": {
                     "id": FIREFOX_ID,

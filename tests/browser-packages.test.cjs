@@ -29,7 +29,7 @@ test('browser packages scope Netflix to Chromium and retain the approved bridge 
     const safari = manifest(join(output, 'safari'));
     assert.equal(firefox.browser_specific_settings.gecko.id, 'online-subtitle@nelson007.com');
     assert.deepEqual(firefox.browser_specific_settings.gecko.data_collection_permissions.required, ['websiteContent']);
-    assert.deepEqual(firefox.background.scripts, ['managed-transport.js', 'background.js']);
+    assert.deepEqual(firefox.background.scripts, ['managed-removal.js', 'managed-transport.js', 'background.js']);
     assert.equal(safari.browser_specific_settings.safari.strict_min_version, '18.0');
     assert.deepEqual(safari.background.scripts, ['browser-flags.js', 'managed-transport.js', 'background.js']);
     for (const browser of ['chrome', 'edge', 'firefox', 'safari']) {
@@ -39,7 +39,9 @@ test('browser packages scope Netflix to Chromium and retain the approved bridge 
       const youtube = 'https://www.youtube.com/*';
       const netflix = 'https://www.netflix.com/*';
       assert.equal(entry.version, version);
-      assert.deepEqual(entry.permissions, ['nativeMessaging']);
+      assert.deepEqual(entry.permissions, browser === 'safari' ? ['nativeMessaging'] : ['nativeMessaging', 'alarms']);
+      assert.equal(existsSync(join(folder, 'managed-removal.js')), browser !== 'safari');
+      if (chromium) assert.match(readFileSync(join(folder, 'managed-background.js'), 'utf8'), /importScripts\("managed-removal\.js"/);
       assert.deepEqual(entry.content_scripts.map(block => block.matches),
         chromium ? [[youtube], [youtube], [netflix], [netflix]] : [[youtube], [youtube]]);
       if (chromium) {

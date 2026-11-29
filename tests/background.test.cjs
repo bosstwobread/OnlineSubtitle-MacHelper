@@ -6,6 +6,7 @@ const { runInNewContext } = require('node:vm');
 
 const source = readFileSync(resolve(__dirname, '../Chrome/background.js'), 'utf8');
 const managedSource = readFileSync(resolve(__dirname, '../BrowserCompanions/managed-transport.js'), 'utf8');
+const removalSource = readFileSync(resolve(__dirname, '../BrowserCompanions/managed-removal.js'), 'utf8');
 const origin = 'https://www.youtube.com';
 const netflixOrigin = 'https://www.netflix.com';
 const extensionID = 'ndmbmmhddeibbojclldpaabmkcielfmj';
@@ -35,13 +36,14 @@ function makePort(name, from) {
   };
 }
 
-function loadBackground({ managed = false, sendNativeMessage, netflix = !sendNativeMessage } = {}) {
+function loadBackground({ managed = false, sendNativeMessage, netflix = !sendNativeMessage, removal } = {}) {
   const nativePorts = [];
   const timers = new Map();
   let lastTimer = 0;
   const runtime = {
     id: extensionID,
     onConnect: event(),
+    onStartup: event(), onInstalled: event(),
     getManifest() {
       return { content_scripts: [{ matches: [(netflix ? netflixOrigin : origin) + '/*'] }] };
     },
@@ -53,6 +55,17 @@ function loadBackground({ managed = false, sendNativeMessage, netflix = !sendNat
     },
   };
   const sandbox = { chrome: { runtime }, TextEncoder, URL };
+  const alarmRequests = [];
+  const alarms = {
+    onAlarm: event(),
+    create(name, options) { alarmRequests.push({ name, delayInMinutes: options.delayInMinutes }); },
+  };
+  if (removal) {
+    const api = { runtime, alarms, management: { uninstallSelf: removal.uninstallSelf } };
+    if (removal.firefox) sandbox.browser = api;
+    else sandbox.chrome = api;
+    runInNewContext(removalSource, sandbox);
+  }
   if (sendNativeMessage) {
     sandbox.onlineSubtitleSafari = true;
     sandbox.browser = { runtime: { sendNativeMessage } };
@@ -65,7 +78,7 @@ function loadBackground({ managed = false, sendNativeMessage, netflix = !sendNat
   }
   runInNewContext(managed ? managedSource + '\n' + source : source, sandbox);
   return {
-    nativePorts, timers,
+    nativePorts, timers, alarms, alarmRequests, runtime,
     connect(from = sender, name = 'online-subtitle-status') {
       const port = makePort(name, from);
       runtime.onConnect.emit(port);
@@ -90,6 +103,78 @@ test('translation bridge forwards both request types and retains safe source tex
     const expected = rows.map(({ id, text }) => ({ id, text }));
     if (type === 'translateSentences') expected[0].source = goodSource;
     assert.deepEqual(browser.messages, [{ ok: true, translations: expected }]);
+  }
+});
+
+const removalRequest = { type: 'uninstallSelf', requestID: 'ca5b7743-b262-475c-b375-ea2dde9cbca8' };
+const removalReady = { type: 'removalReady' };
+const removalWatch = { type: 'watchRemoval', extension: 'com.nelson007.online-subtitle' };
+
+test('only a ready native removal port may dispatch one self-uninstall in a browser profile', () => {
+  for (const firefox of [false, true]) {
+    const options = [];
+    const background = loadBackground({
+      managed: true, removal: { firefox, uninstallSelf(value) { options.push(JSON.parse(JSON.stringify(value))); } },
+    });
+    const [native] = background.nativePorts;
+    assert.deepEqual(native.messages, [removalWatch]);
+    background.runtime.onStartup.emit();
+    background.runtime.onInstalled.emit();
+    assert.equal(background.nativePorts.length, 1);
+    native.onMessage.emit(removalRequest);
+    native.onMessage.emit({ ...removalReady, extra: true });
+    native.onMessage.emit(removalRequest);
+    native.onMessage.emit(removalReady);
+    native.onMessage.emit({ ...removalRequest, id: 'other-extension' });
+    native.onMessage.emit({ ...removalRequest, requestID: removalRequest.requestID.toUpperCase() });
+    native.onMessage.emit({ ...removalRequest, requestID: removalRequest.requestID + '\n' });
+    for (const portName of ['online-subtitle-status', 'online-subtitle-translate', 'watchRemoval']) {
+      const page = background.connect(sender, portName);
+      page.onMessage.emit(removalRequest);
+      assert.equal(page.disconnected, true);
+    }
+    assert.equal(options.length, 0);
+    native.onMessage.emit(removalRequest);
+    native.onMessage.emit(removalRequest);
+    assert.deepEqual(options, [{ showConfirmDialog: false }]);
+    assert.deepEqual(native.messages, [removalWatch,
+      { type: 'uninstallResult', requestID: removalRequest.requestID, status: 'requested' }]);
+    native.onDisconnect.emit();
+    assert.deepEqual(background.alarmRequests, []);
+  }
+});
+
+test('removal reconnects after restart without accepting requests on stale or legacy ports', () => {
+  const background = loadBackground({ managed: true, removal: { uninstallSelf() { assert.fail('unexpected removal'); } } });
+  const [old] = background.nativePorts;
+  old.onMessage.emit(removalReady);
+  old.onDisconnect.emit();
+  const [alarm] = background.alarmRequests;
+  assert.ok(alarm.delayInMinutes >= 1);
+  background.alarms.onAlarm.emit({ name: 'unrelated' });
+  assert.equal(background.nativePorts.length, 1);
+  background.alarms.onAlarm.emit(alarm);
+  const current = background.nativePorts[1];
+  assert.deepEqual(current.messages, [removalWatch]);
+  old.onMessage.emit(removalRequest);
+  current.onMessage.emit({ ok: false, error: 'invalid' }); // Older MacHelper
+  current.onMessage.emit(removalRequest);
+  assert.deepEqual(old.messages, [removalWatch]);
+  assert.deepEqual(current.messages, [removalWatch]);
+});
+
+test('a browser refusal is reported for the same removal request', async () => {
+  for (const [uninstallSelf, statuses] of [
+    [() => { throw Error('policy'); }, ['failed']],
+    [() => Promise.reject(Error('policy')), ['requested', 'failed']],
+  ]) {
+    const background = loadBackground({ managed: true, removal: { uninstallSelf } });
+    const [native] = background.nativePorts;
+    native.onMessage.emit(removalReady);
+    native.onMessage.emit(removalRequest);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(native.messages.slice(1), statuses.map(status =>
+      ({ type: 'uninstallResult', requestID: removalRequest.requestID, status })));
   }
 });
 

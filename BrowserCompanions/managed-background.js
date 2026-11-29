@@ -1,3 +1,3 @@
 "use strict";
 
-importScripts("managed-transport.js", "background.js");
+importScripts("managed-removal.js", "managed-transport.js", "background.js");

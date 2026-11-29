@@ -23,6 +23,17 @@ The command writes one unpacked folder per browser and the deterministic MacHelp
 
 Use MacHelper’s OnlineSubtitle setup controls to prepare the browser’s native connection. The generated browser folders use MacHelper’s scoped `com.localaibasetools.companion` bridge. The repository’s original `Chrome/` folder remains the legacy unpacked build for MacHelper 6.8, in conjunction with `scripts/register-chrome-host.sh`.
 
+## Removing a companion
+
+With MacHelper 6.9.3 or later, open each Chrome, Edge, or Firefox profile that has the managed 0.7.3 companion enabled. In **MacHelper → Extensions**, select OnlineSubtitle, choose **Remove**, and confirm. The companion’s background receives the request through a dedicated Native Messaging connection and invokes the browser’s self-uninstall API. Its alarm reconnects the background after MacHelper restarts. Website scripts have no removal command.
+
+For an older companion, a closed profile, or a browser that declines the request, remove OnlineSubtitle in the affected profile.
+
+- In **Chrome**, open `chrome://extensions`, find OnlineSubtitle, and choose **Remove**.
+- In **Edge**, open `edge://extensions`, find OnlineSubtitle, and choose **Remove**.
+- In **Firefox**, open `about:addons`, choose **Extensions**, and remove OnlineSubtitle from its menu. A temporary developer add-on can also be removed in `about:debugging#/runtime/this-firefox` or by restarting Firefox.
+- In **Safari**, open **Safari → Settings → Extensions**, select OnlineSubtitle, choose **Uninstall**, and follow Safari’s instructions for its containing app.
+
 ## Safari
 
 Use the OnlineSubtitle extension release commit from its Marketplace listing to generate a matching Safari version. On a Mac with Xcode, generate the project in a new or empty directory. Use the App Group registered for your signing team. The generator uses Apple’s Safari packager and embeds the shared web resources, sandboxed native-message handler, and containing app’s relay.
