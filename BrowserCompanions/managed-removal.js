@@ -24,30 +24,41 @@
     }
     activePort = port;
     let ready = false;
-    let requested = false;
+    let acceptedID;
+    let dispatched = false;
     port.onDisconnect.addListener(() => {
       void chrome.runtime.lastError;
       if (activePort !== port) return;
       activePort = undefined;
-      if (!requested) reconnectLater();
+      if (!dispatched) reconnectLater();
     });
     port.onMessage.addListener(message => {
-      if (activePort !== port || requested || !message) return;
+      if (activePort !== port || dispatched || !message) return;
       if (message.type === "removalReady" && Object.keys(message).length === 1) {
         ready = true;
         return;
       }
       const { requestID } = message;
-      if (!ready || message.type !== "uninstallSelf" || Object.keys(message).length !== 2 ||
+      if (!ready || Object.keys(message).length !== 2 ||
           typeof requestID !== "string" || requestID.length !== 36 || !uuid.test(requestID)) return;
-      requested = true;
       function report(status) {
-        // The browser may tear down this background as soon as removal starts.
         try { port.postMessage({ type: "uninstallResult", requestID, status }); } catch {}
       }
+      // A successful uninstall can destroy this port before any queued reply
+      // reaches the host. Wait for its confirmation of our earlier receipt.
+      if (message.type === "uninstallSelf" && acceptedID === undefined) {
+        if (typeof api.management?.uninstallSelf !== "function") {
+          report("failed");
+          return;
+        }
+        acceptedID = requestID;
+        report("accepted");
+        return;
+      }
+      if (message.type !== "confirmUninstallSelf" || acceptedID !== requestID) return;
+      dispatched = true;
       try {
         const result = api.management.uninstallSelf({ showConfirmDialog: false });
-        report("requested");
         Promise.resolve(result).catch(() => report("failed"));
       } catch {
         report("failed");

@@ -107,6 +107,8 @@ test('translation bridge forwards both request types and retains safe source tex
 });
 
 const removalRequest = { type: 'uninstallSelf', requestID: 'ca5b7743-b262-475c-b375-ea2dde9cbca8' };
+const removalCommit = { type: 'confirmUninstallSelf', requestID: removalRequest.requestID };
+const accepted = { type: 'uninstallResult', requestID: removalRequest.requestID, status: 'accepted' };
 const removalReady = { type: 'removalReady' };
 const removalWatch = { type: 'watchRemoval', extension: 'com.nelson007.online-subtitle' };
 
@@ -125,6 +127,7 @@ test('only a ready native removal port may dispatch one self-uninstall in a brow
     native.onMessage.emit({ ...removalReady, extra: true });
     native.onMessage.emit(removalRequest);
     native.onMessage.emit(removalReady);
+    native.onMessage.emit(removalCommit);
     native.onMessage.emit({ ...removalRequest, id: 'other-extension' });
     native.onMessage.emit({ ...removalRequest, requestID: removalRequest.requestID.toUpperCase() });
     native.onMessage.emit({ ...removalRequest, requestID: removalRequest.requestID + '\n' });
@@ -136,18 +139,25 @@ test('only a ready native removal port may dispatch one self-uninstall in a brow
     assert.equal(options.length, 0);
     native.onMessage.emit(removalRequest);
     native.onMessage.emit(removalRequest);
+    assert.deepEqual(native.messages, [removalWatch, accepted]);
+    native.onMessage.emit({ ...removalCommit, requestID: 'da5b7743-b262-475c-b375-ea2dde9cbca8' });
+    native.onMessage.emit({ ...removalCommit, extra: true });
+    assert.equal(options.length, 0);
+    native.onMessage.emit(removalCommit);
+    native.onMessage.emit(removalCommit);
     assert.deepEqual(options, [{ showConfirmDialog: false }]);
-    assert.deepEqual(native.messages, [removalWatch,
-      { type: 'uninstallResult', requestID: removalRequest.requestID, status: 'requested' }]);
+    assert.deepEqual(native.messages, [removalWatch, accepted]);
     native.onDisconnect.emit();
     assert.deepEqual(background.alarmRequests, []);
   }
 });
 
 test('removal reconnects after restart without accepting requests on stale or legacy ports', () => {
-  const background = loadBackground({ managed: true, removal: { uninstallSelf() { assert.fail('unexpected removal'); } } });
+  let removals = 0;
+  const background = loadBackground({ managed: true, removal: { uninstallSelf() { removals++; } } });
   const [old] = background.nativePorts;
   old.onMessage.emit(removalReady);
+  old.onMessage.emit(removalRequest);
   old.onDisconnect.emit();
   const [alarm] = background.alarmRequests;
   assert.ok(alarm.delayInMinutes >= 1);
@@ -156,25 +166,28 @@ test('removal reconnects after restart without accepting requests on stale or le
   background.alarms.onAlarm.emit(alarm);
   const current = background.nativePorts[1];
   assert.deepEqual(current.messages, [removalWatch]);
-  old.onMessage.emit(removalRequest);
+  old.onMessage.emit(removalCommit);
   current.onMessage.emit({ ok: false, error: 'invalid' }); // Older MacHelper
   current.onMessage.emit(removalRequest);
-  assert.deepEqual(old.messages, [removalWatch]);
+  current.onMessage.emit(removalCommit);
+  assert.deepEqual(old.messages, [removalWatch, accepted]);
   assert.deepEqual(current.messages, [removalWatch]);
+  assert.equal(removals, 0);
 });
 
 test('a browser refusal is reported for the same removal request', async () => {
-  for (const [uninstallSelf, statuses] of [
-    [() => { throw Error('policy'); }, ['failed']],
-    [() => Promise.reject(Error('policy')), ['requested', 'failed']],
+  for (const uninstallSelf of [
+    () => { throw Error('policy'); },
+    () => Promise.reject(Error('policy')),
   ]) {
     const background = loadBackground({ managed: true, removal: { uninstallSelf } });
     const [native] = background.nativePorts;
     native.onMessage.emit(removalReady);
     native.onMessage.emit(removalRequest);
+    native.onMessage.emit(removalCommit);
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(native.messages.slice(1), statuses.map(status =>
-      ({ type: 'uninstallResult', requestID: removalRequest.requestID, status })));
+    assert.deepEqual(native.messages, [removalWatch, accepted,
+      { type: 'uninstallResult', requestID: removalRequest.requestID, status: 'failed' }]);
   }
 });
 
