@@ -3,7 +3,7 @@
   "runtime": "javascript",
   "identifier": "com.nelson007.online-subtitle",
   "displayName": "OnlineSubtitle",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "summary": "Translate video captions and explain clicked words using MacHelper’s AI connection.",
   "entryPoint": "main.js",
   "icon": "assets/icon.png",
@@ -15,9 +15,10 @@
     "browsers": [
       {
         "browser": "chrome",
-        "identifier": "ndmbmmhddeibbojclldpaabmkcielfmj",
-        "packageURL": "https://raw.githubusercontent.com/bosstwobread/OnlineSubtitle-MacHelper/341f49148c1f9068f396a9a578b5306a94393d07/BrowserCompanions/releases/0.7.3/chromium-companion.json",
-        "packageSHA256": "ecb0b3ac78555683cd0b47079038a42093e1ce02c4fea2f773dd07ae5cbe1f1f"
+        "identifier": "kpgnjjfmeljoiakaienekdcebpdkhjoh",
+        "packageURL": "https://raw.githubusercontent.com/bosstwobread/OnlineSubtitle-MacHelper/13fc5ff86e501639c714aa5169f9581ad25bdb7f/BrowserCompanions/releases/0.7.4/chrome-companion.json",
+        "packageSHA256": "71956187b800cc2370698bf6d5f2672f537c27d8aeb83c276f198bbf1210e968",
+        "storeURL": "https://chromewebstore.google.com/detail/kpgnjjfmeljoiakaienekdcebpdkhjoh"
       },
       {
         "browser": "edge",

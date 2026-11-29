@@ -12,16 +12,26 @@ From the repository root, run the following command with Python 3.10 or newer. C
 python3 scripts/build-browser-companions.py --output /tmp/OnlineSubtitle-companions
 ```
 
-The command writes one unpacked folder per browser and the deterministic MacHelper staging inventories `chromium-companion.json` and `firefox-companion.json`. Chrome and Edge share the same Chromium development inventory. The package versions come from the MacHelper source extension manifest. Store publishers use these browser folders as source for each browser's packaging and signing workflow. After store publication, use the actual store-assigned Chromium IDs and official listing URLs in OnlineSubtitle’s MacHelper manifest. The generated developer folders use these identities:
+The command writes one unpacked folder per browser and the deterministic MacHelper staging inventories `chrome-companion.json` for Chrome, `chromium-companion.json` for Edge, and `firefox-companion.json` for Firefox. Browser versions and Chrome’s public signing key are declared in [release.json](release.json). The MacHelper tool and browser package versions can advance independently.
 
 | Browser | Developer identity | Browser enablement |
 | --- | --- | --- |
-| Chrome 116+ | `ndmbmmhddeibbojclldpaabmkcielfmj` | Load the prepared folder as an unpacked extension for testing. A public install uses the Chrome Web Store. |
+| Chrome 116+ | `kpgnjjfmeljoiakaienekdcebpdkhjoh` | Chrome assigns this same ID to the Web Store item and the prepared unpacked folder. |
 | Edge 116+ | `ndmbmmhddeibbojclldpaabmkcielfmj` | Load the prepared folder as an unpacked extension for testing. A public install can use Microsoft Edge Add-ons. |
 | Firefox 140+ | `online-subtitle@nelson007.com` | Load the prepared `manifest.json` as a temporary add-on for testing. Persistent distribution requires a Mozilla-signed package. |
 | Safari 18+ | `com.nelson007.online-subtitle.safari` | Build the containing macOS app, then enable its web extension in Safari. Distribution requires Apple signing. |
 
 Use MacHelper’s OnlineSubtitle setup controls to prepare the browser’s native connection. The generated browser folders use MacHelper’s scoped `com.localaibasetools.companion` bridge. The repository’s original `Chrome/` folder remains the legacy unpacked build for MacHelper 6.8, in conjunction with `scripts/register-chrome-host.sh`.
+
+## Chrome Web Store upload
+
+From the desired OnlineSubtitle release source, generate the upload in a new or empty directory.
+
+```sh
+python3 scripts/build-browser-companions.py --target chrome-web-store --output /tmp/OnlineSubtitle-store
+```
+
+The ZIP uses the managed Chrome scripts, MIT license and padded store icon. Chrome signs it under the item's existing identity. To test the native connection before public availability, install the MacHelper source in this release and run Chrome setup once to register the bridge. At `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the generated `chrome` directory. Verify the ID shown above and reload a captioned YouTube watch tab. The store copy and the editable copy share one ID, so remove the existing one before switching in the same profile. See [Chrome Web Store listing requirements](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) and the [companion privacy policy](../PRIVACY.md).
 
 ## Removing a companion
 

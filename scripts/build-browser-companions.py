@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build unpacked OnlineSubtitle browser companions and MacHelper verification inventories."""
+"""Build unpacked OnlineSubtitle companions or the Chrome Web Store upload."""
 
 import argparse
 import base64
 import json
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 FEATURE_SOURCE = ROOT / "Chrome"
@@ -79,20 +80,45 @@ def write_inventory(path, files):
     path.write_bytes(json_bytes(package))
 
 
+def build_chrome_web_store(output, base_manifest, version):
+    store_manifest = base_manifest.copy()
+    # Chrome signs the store item with its own key. Keep the unpacked ID for development.
+    store_manifest.pop("key")
+    files = build("chrome", store_manifest, version)
+    files[store_manifest["icons"]["128"]] = (MANAGED_SOURCE / "ChromeWebStore/icon-128.png").read_bytes()
+    files["LICENSE.txt"] = (ROOT / "LICENSE").read_bytes()
+    archive = output / f"OnlineSubtitle-{version}-chrome-web-store.zip"
+    with ZipFile(archive, "x") as package:
+        for name, content in sorted(files.items()):
+            entry = ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            package.writestr(entry, content, compress_type=ZIP_DEFLATED, compresslevel=9)
+    return archive
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="new or empty output directory")
+    parser.add_argument("--target", choices=("development", "chrome-web-store"), default="development")
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         parser.error("the output directory must be empty")
     base_manifest = json.loads((FEATURE_SOURCE / "manifest.json").read_bytes())
-    version = json.loads((ROOT / "MacHelperExtension/extension.json").read_bytes())["version"]
+    release = json.loads((MANAGED_SOURCE / "release.json").read_bytes())
+    version = release["version"]
+    if args.target == "chrome-web-store":
+        print(f"Built Chrome Web Store upload at {build_chrome_web_store(output, base_manifest, version)}")
+        return
     for browser in ("chrome", "edge", "firefox", "safari"):
-        files = build(browser, base_manifest, version)
+        manifest = dict(base_manifest, key=release["chromeWebStorePublicKey"]) if browser == "chrome" else base_manifest
+        files = build(browser, manifest, version)
         write_browser(output / browser, files)
         if browser == "chrome":
+            write_inventory(output / "chrome-companion.json", files)
+        if browser == "edge":
             write_inventory(output / "chromium-companion.json", files)
         if browser == "firefox":
             write_inventory(output / "firefox-companion.json", files)

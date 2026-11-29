@@ -133,7 +133,7 @@ def generate(output, app_group):
                         "--no-prompt", "--project-location", str(output), str(web_extensions / "safari")], check=True)
     app = output / APP_NAME
     project = app / f"{APP_NAME}.xcodeproj"
-    version = json.loads((ROOT / "MacHelperExtension/extension.json").read_bytes())["version"]
+    version = json.loads((ROOT / "BrowserCompanions/release.json").read_bytes())["version"]
     configure_targets(project_settings(project), version)
     write_native_source(app, app_group)
     view_controller = app / APP_TARGET / "ViewController.swift"

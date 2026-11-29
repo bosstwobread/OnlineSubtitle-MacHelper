@@ -12,18 +12,64 @@ function manifest(folder) {
   return JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8'));
 }
 
+function pinnedInventory(tool, browser) {
+  const item = tool.companion.browsers.find(item => item.browser === browser);
+  const match = item.packageURL.match(/^https:\/\/raw\.githubusercontent\.com\/bosstwobread\/OnlineSubtitle-MacHelper\/[0-9a-f]{40}\/(BrowserCompanions\/releases\/[\d.]+\/[\w-]+\.json)$/);
+  assert.ok(match, `Missing pinned ${browser} package`);
+  return readFileSync(join(root, match[1]));
+}
+
+test('Chrome Web Store upload preserves managed code and uses the store identity and icon', () => {
+  const output = mkdtempSync(join(tmpdir(), 'online-subtitle-store-'));
+  try {
+    const tool = JSON.parse(readFileSync(join(root, 'MacHelperExtension/extension.json')));
+    const inventory = JSON.parse(pinnedInventory(tool, 'chrome'));
+    const development = JSON.parse(Buffer.from(inventory.files['manifest.json'], 'base64'));
+    const version = development.version;
+    const builder = join(root, 'scripts/build-browser-companions.py');
+    const archives = ['first', 'second'].map(name => {
+      const dest = join(output, name);
+      execFileSync('python3', [builder, '--target', 'chrome-web-store', '--output', dest]);
+      return join(dest, `OnlineSubtitle-${version}-chrome-web-store.zip`);
+    });
+    assert.deepEqual(readFileSync(archives[0]), readFileSync(archives[1]));
+    const entries = execFileSync('unzip', ['-Z1', archives[0]], { encoding: 'utf8' }).trim().split('\n');
+    assert.deepEqual(entries.sort(), [...Object.keys(inventory.files), 'LICENSE.txt'].sort());
+    const contents = name => execFileSync('unzip', ['-p', archives[0], name]);
+    const { key, ...storeManifest } = development;
+    assert.ok(key);
+    assert.deepEqual(JSON.parse(contents('manifest.json')), storeManifest);
+    assert.deepEqual(contents('LICENSE.txt'), readFileSync(join(root, 'LICENSE')));
+    for (const [name, encoded] of Object.entries(inventory.files)) {
+      if (name === storeManifest.icons['128']) {
+        assert.deepEqual(contents(name), readFileSync(join(root, 'BrowserCompanions/ChromeWebStore/icon-128.png')));
+      } else if (name !== 'manifest.json') {
+        assert.deepEqual(contents(name), Buffer.from(encoded, 'base64'));
+      }
+    }
+  } finally {
+    rmSync(output, { recursive: true, force: true });
+  }
+});
+
 test('browser packages scope Netflix to Chromium and retain the approved bridge identities', () => {
   const output = mkdtempSync(join(tmpdir(), 'online-subtitle-browser-tests-'));
   try {
     execFileSync('python3', [join(root, 'scripts/build-browser-companions.py'), '--output', output]);
     const tool = JSON.parse(readFileSync(join(root, 'MacHelperExtension/extension.json'), 'utf8'));
-    const version = tool.version;
+    const version = JSON.parse(readFileSync(join(root, 'BrowserCompanions/release.json'))).version;
     const chrome = manifest(join(output, 'chrome'));
-    assert.deepEqual(manifest(join(output, 'edge')), chrome);
+    const edge = manifest(join(output, 'edge'));
+    assert.deepEqual({ ...chrome, key: edge.key }, edge);
     assert.deepEqual(chrome.background, { service_worker: 'managed-background.js' });
-    const extensionID = createHash('sha256').update(Buffer.from(chrome.key, 'base64')).digest('hex').slice(0, 32)
+    const extensionID = key => createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex').slice(0, 32)
       .replace(/[0-9a-f]/g, digit => String.fromCodePoint(97 + Number.parseInt(digit, 16)));
-    assert.equal(extensionID, 'ndmbmmhddeibbojclldpaabmkcielfmj');
+    const storeID = 'kpgnjjfmeljoiakaienekdcebpdkhjoh';
+    assert.equal(extensionID(chrome.key), storeID);
+    assert.equal(extensionID(edge.key), 'ndmbmmhddeibbojclldpaabmkcielfmj');
+    const chromeGrant = tool.companion.browsers.find(item => item.browser === 'chrome');
+    assert.equal(chromeGrant.identifier, storeID);
+    assert.equal(chromeGrant.storeURL, `https://chromewebstore.google.com/detail/${storeID}`);
 
     const firefox = manifest(join(output, 'firefox'));
     const safari = manifest(join(output, 'safari'));
@@ -65,12 +111,11 @@ test('browser packages scope Netflix to Chromium and retain the approved bridge 
       }
       assert.equal(entry.content_scripts[0].world, 'MAIN');
     }
-    for (const [browser, filename] of [['chrome', 'chromium-companion.json'], ['firefox', 'firefox-companion.json']]) {
+    for (const [browser, filename] of [['chrome', 'chrome-companion.json'], ['edge', 'chromium-companion.json'], ['firefox', 'firefox-companion.json']]) {
       const bytes = readFileSync(join(output, filename));
-      const publishedPath = `BrowserCompanions/releases/${version}/${filename}`;
       const descriptor = tool.companion.browsers.find(item => item.browser === browser);
-      assert.ok(descriptor.packageURL.endsWith('/' + publishedPath));
-      assert.deepEqual(readFileSync(join(root, publishedPath)), bytes);
+      assert.ok(descriptor.packageURL.endsWith('/' + filename));
+      assert.deepEqual(pinnedInventory(tool, browser), bytes);
       assert.equal(descriptor.packageSHA256, createHash('sha256').update(bytes).digest('hex'));
       const inventory = JSON.parse(bytes);
       assert.equal(inventory.schemaVersion, 1);

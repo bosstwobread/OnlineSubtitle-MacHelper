@@ -1,8 +1,8 @@
 # OnlineSubtitle for MacHelper
 
-Install this folder with **MacHelper → Extensions → Install Source…** using MacHelper 6.9.0 or later. Review the listed companion identities and shared AI access before enabling. Then use **Browser Companions → Set Up…** to prepare the companion and complete the browser’s installation approval.
+Install this folder with **MacHelper → Extensions → Install Source…** using MacHelper 6.9.0 or later. Review the listed companion identities and shared AI access before enabling. Under **Browser Companions**, Chrome setup registers the native connection for Web Store companion `kpgnjjfmeljoiakaienekdcebpdkhjoh`. Confirm installation in Chrome once its listing is public. Edge and Firefox use the prepared development packages. Complete the browser’s installation approval and reload the watch page.
 
-MacHelper 6.9.3 or later can also remove the managed Chrome, Edge, and Firefox companions starting with OnlineSubtitle 0.7.3. If you previously loaded an unpacked edition, use **Set Up…** and load the new browser package. Keep the relevant browser profiles open when confirming **Remove** in MacHelper. MacHelper lists manual steps for Safari and unreachable companions.
+MacHelper 6.9.3 or later can also remove the managed Chrome, Edge, and Firefox companions starting with companion version 0.7.3. Keep the relevant browser profiles open when confirming **Remove** in MacHelper. If Chrome still shows the previous development ID `ndmbmmhddeibbojclldpaabmkcielfmj`, open `chrome://extensions` in that profile and remove the older copy.
 
 Open **Extensions → OnlineSubtitle → Settings** to choose a target language and edit the three prompts. MacHelper saves each prompt to the corresponding file under `prompts/`. The default translation language is Simplified Chinese. Prompts receive the selected target language through the model’s JSON input. When bringing over a customized prompt from 0.3.0, adapt it to the new input object with `targetLanguage` and `cues` so it follows the language menu.
 
